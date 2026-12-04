@@ -33,7 +33,7 @@
           <h1 class="text-xl sm:text-2xl font-bold bg-gradient-to-r from-indigo-300 via-purple-300 to-pink-300 bg-clip-text text-transparent">
             ວົງເກມ
           </h1>
-          <p class="text-xs text-slate-400">ອັບໂຫລດ ແລະ ດາວໂຫລດໄຟລ໌ເກມ APK ຜ່ານ Firebase Cloud</p>
+          <p class="text-xs text-slate-400">ອັບໂຫລດ ແລະ ດາວໂຫລດໄຟລ໌ເກມ APK ຜ່ານ Google Drive &amp; Firebase</p>
         </div>
       </div>
 
@@ -66,7 +66,7 @@
     <section class="glass rounded-2xl p-4 sm:p-5 mb-8 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
       <div class="relative flex-1">
         <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
-        <input id="searchInput" type="text" placeholder="ຄົ້ນຫາຊື່ເກມ ຫຼື ເວີຊັນ..."
+        <input id="searchInput" type="text" placeholder="ຄົ້ນຫາຊື່ເກມ, ເວີຊັນ ຫຼື ລາຍລະອຽດ (ລາວ / ໄທ / ຫວຽດນາມ / EN)..."
           class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-indigo-500 focus:outline-none text-sm" />
       </div>
 
@@ -130,14 +130,14 @@
   <div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
     <div class="glass w-full max-w-lg rounded-3xl p-6 border border-slate-700 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-5">
-        <h2 class="text-lg font-bold flex items-center gap-2">📦 ອັບໂຫລດເກມໃໝ່ (Firebase Storage)</h2>
+        <h2 class="text-lg font-bold flex items-center gap-2">📦 ອັບໂຫລດເກມໃໝ່ (Google Drive)</h2>
         <button onclick="closeUploadModal()" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
       </div>
 
       <form id="uploadForm" class="space-y-4">
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1.5">ຊື່ເກມ *</label>
-          <input id="gameName" type="text" required placeholder="ເຊັ່ນ: ນັກຮົບວົງເກມ"
+          <input id="gameName" type="text" required placeholder="ເຊັ່ນ: ແຂ່ງລົດນັບຄະແນນ"
             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none text-sm" />
         </div>
 
@@ -163,7 +163,7 @@
           <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl p-5 cursor-pointer bg-slate-900/60 transition">
             <span class="text-2xl mb-1">📲</span>
             <span id="apkFileLabel" class="text-xs text-slate-300 text-center">ຄລິກເພື່ອເລືອກໄຟລ໌ .apk</span>
-            <input id="apkFileInput" type="file" accept=".apk,application/vnd.android.package-archive" required class="hidden" />
+            <input id="apkFileInput" type="file" accept=".apk,application/vnd.android.package-archive" class="hidden" />
           </label>
         </div>
 
@@ -181,7 +181,7 @@
 
         <div id="uploadProgressBox" class="hidden">
           <div class="flex justify-between text-xs text-indigo-300 mb-1">
-            <span id="uploadStatusText">ກຳລັງອັບໂຫລດໄຟລ໌ APK...</span>
+            <span id="uploadStatusText">ກຳລັງກຽມໄຟລ໌...</span>
             <span id="uploadPercent">0%</span>
           </div>
           <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
@@ -214,14 +214,6 @@
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
     import {
-      getStorage,
-      ref,
-      uploadBytesResumable,
-      uploadBytes,
-      getDownloadURL,
-      deleteObject
-    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js";
-    import {
       getFirestore,
       collection,
       addDoc,
@@ -244,10 +236,11 @@
       measurementId: "G-21Y0RSX48E"
     };
 
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby1k09ZcT6Y4TxFIkQzOlC8VNHaE7DbNmRR3SvVclt10SlKE3c6cGgalxALCgt-e8oaSQ/exec";
+
     const app = initializeApp(firebaseConfig);
     const analytics = getAnalytics(app);
     const auth = getAuth(app);
-    const storage = getStorage(app);
     const db = getFirestore(app);
 
     let currentUser = null;
@@ -260,7 +253,7 @@
       toast.textContent = msg;
       toast.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl text-white text-sm font-semibold shadow-xl ${isError ? 'bg-rose-600' : 'bg-emerald-600'}`;
       toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 3000);
+      setTimeout(() => toast.classList.add('hidden'), 3500);
     }
 
     function formatSize(bytes) {
@@ -291,7 +284,7 @@
         loginBtn.classList.add('hidden');
         logoutBtn.classList.remove('hidden');
         emptyUploadBtn.classList.remove('hidden');
-        emptyHint.textContent = 'ກົດປຸ່ມ "ອັບໂຫລດ APK" ເພື່ອເພີ່ມໄຟລ໌ເກມຂຶ້ນ Firebase Storage';
+        emptyHint.textContent = 'ກົດປຸ່ມ "ອັບໂຫລດ APK" ເພື່ອເພີ່ມໄຟລ໌ເກມຂຶ້ນ Google Drive';
       } else {
         badge.textContent = 'ຜູ້ເຂົ້າຊົມ';
         badge.className = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700';
@@ -352,7 +345,7 @@
       modal.classList.add('flex');
     };
 
-  window.closeUploadModal = () => {
+    window.closeUploadModal = () => {
       const modal = document.getElementById('uploadModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
@@ -374,25 +367,15 @@
       document.getElementById('apkFileLabel').textContent = `${file.name} (${formatSize(file.size)})`;
     });
 
-    function uploadFileWithProgress(storagePath, file, labelText) {
+    function fileToBase64(file) {
       return new Promise((resolve, reject) => {
-        const storageRef = ref(storage, storagePath);
-        const task = uploadBytesResumable(storageRef, file);
-
-        task.on(
-          'state_changed',
-          (snapshot) => {
-            const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-            document.getElementById('uploadStatusText').textContent = labelText;
-            document.getElementById('uploadPercent').textContent = `${pct}%`;
-            document.getElementById('uploadBar').style.width = `${pct}%`;
-          },
-          reject,
-          async () => {
-            const url = await getDownloadURL(task.snapshot.ref);
-            resolve({ url, path: storagePath });
-          }
-        );
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = String(reader.result || '').split(',')[1] || '';
+          resolve(base64);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
       });
     }
 
@@ -418,26 +401,48 @@
         showToast('ກະລຸນາເລືອກໄຟລ໌ເກມ (.apk) ກ່ອນ', true);
         return;
       }
+      if (apkFile.size > 35 * 1024 * 1024) {
+        showToast('ໄຟລ໌ APK ຄວນມີຂະໜາດບໍ່ເກີນ 35 MB', true);
+        return;
+      }
 
       const submitBtn = document.getElementById('submitBtn');
       submitBtn.disabled = true;
       document.getElementById('uploadProgressBox').classList.remove('hidden');
+      document.getElementById('uploadStatusText').textContent = 'ກຳລັງກຽມໄຟລ໌ APK...';
+      document.getElementById('uploadPercent').textContent = '20%';
+      document.getElementById('uploadBar').style.width = '20%';
 
       try {
         const stamp = Date.now();
-        const safeApkName = apkFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const apkPath = `games/${stamp}_${safeApkName}`;
+        const apkBase64 = await fileToBase64(apkFile);
+        const coverBase64 = coverFile ? await fileToBase64(coverFile) : '';
 
-        const apkUpload = await uploadFileWithProgress(apkPath, apkFile, 'ກຳລັງອັບໂຫລດໄຟລ໌ APK...');
+        document.getElementById('uploadStatusText').textContent = 'ກຳລັງອັບໂຫລດຂຶ້ນ Google Drive...';
+        document.getElementById('uploadPercent').textContent = '60%';
+        document.getElementById('uploadBar').style.width = '60%';
 
-        let coverUrl = '';
-        let coverPath = '';
-        if (coverFile) {
-          const safeCoverName = coverFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-          coverPath = `games/${stamp}_cover_${safeCoverName}`;
-          const coverUpload = await uploadFileWithProgress(coverPath, coverFile, 'ກຳລັງອັບໂຫລດຮູບໜ້າປົກ...');
-          coverUrl = coverUpload.url;
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            apkBase64,
+            apkFileName: `${stamp}_${apkFile.name}`,
+            apkMimeType: apkFile.type || 'application/vnd.android.package-archive',
+            coverBase64,
+            coverFileName: coverFile ? `${stamp}_cover_${coverFile.name}` : '',
+            coverMimeType: coverFile ? coverFile.type : ''
+          })
+        });
+
+        const result = await res.json();
+        if (!result.success) {
+          throw new Error(result.error || 'Google Drive upload failed');
         }
+
+        document.getElementById('uploadStatusText').textContent = 'ກຳລັງບັນທຶກຂໍ້ມູນເກມ...';
+        document.getElementById('uploadPercent').textContent = '90%';
+        document.getElementById('uploadBar').style.width = '90%';
 
         await addDoc(collection(db, 'games'), {
           name,
@@ -446,19 +451,22 @@
           desc,
           fileName: apkFile.name.toLowerCase().endsWith('.apk') ? apkFile.name : `${name}.apk`,
           fileSize: apkFile.size,
-          apkUrl: apkUpload.url,
-          apkPath: apkUpload.path,
-          coverUrl,
-          coverPath,
+          apkUrl: result.apkUrl,
+          apkPath: result.apkId || '',
+          coverUrl: result.coverUrl || '',
+          coverPath: result.coverId || '',
           downloads: 0,
           createdAt: stamp
         });
 
+        document.getElementById('uploadPercent').textContent = '100%';
+        document.getElementById('uploadBar').style.width = '100%';
+
         closeUploadModal();
-        showToast(`ອັບໂຫລດ "${name}" ຂຶ້ນ Cloud ສຳເລັດແລ້ວ!`);
+        showToast(`ອັບໂຫລດ "${name}" ຂຶ້ນ Google Drive ສຳເລັດແລ້ວ!`);
       } catch (err) {
         console.error('Upload error:', err);
-        showToast(`ອັບໂຫລດບໍ່ສຳເລັດ: ${err.code || err.message || 'ກວດສອບ Firebase Rules'}`, true);
+        showToast(`ອັບໂຫລດບໍ່ສຳເລັດ: ${err.message}`, true);
       } finally {
         submitBtn.disabled = false;
       }
@@ -487,7 +495,8 @@
       }
       showToast(`ກຳລັງດາວໂຫລດ ${game.fileName}`);
     };
-window.deleteGame = async (id, encodedName) => {
+
+    window.deleteGame = async (id, encodedName) => {
       if (!currentUser) {
         showToast('ສະເພາະ Admin ເທົ່ານັ້ນທີ່ລົບເກມໄດ້', true);
         return;
@@ -495,15 +504,9 @@ window.deleteGame = async (id, encodedName) => {
       const name = decodeURIComponent(encodedName || '');
       const game = allGames.find((g) => g.id === id);
       if (!game) return;
-      if (!confirm(`ຕ້ອງການລົບເກມ "${name}" ແລະ ໄຟລ໌ APK ໃນ Storage ແທ້ບໍ່?`)) return;
+      if (!confirm(`ຕ້ອງການລົບເກມ "${name}" ອອກຈາກລາຍຊື່ເວັບແທ້ບໍ່?`)) return;
 
       try {
-        if (game.apkPath) {
-          await deleteObject(ref(storage, game.apkPath)).catch(() => {});
-        }
-        if (game.coverPath) {
-          await deleteObject(ref(storage, game.coverPath)).catch(() => {});
-        }
         await deleteDoc(doc(db, 'games', id));
         showToast(`ລົບ "${name}" ອອກແລ້ວ`);
       } catch (err) {
@@ -522,6 +525,7 @@ window.deleteGame = async (id, encodedName) => {
         const matchSearch = !q ||
           (g.name || '').toLowerCase().includes(q) ||
           (g.version || '').toLowerCase().includes(q) ||
+          (g.category || '').toLowerCase().includes(q) ||
           (g.desc || '').toLowerCase().includes(q);
         return matchCat && matchSearch;
       });
