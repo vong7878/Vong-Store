@@ -447,12 +447,12 @@
       }
       showToast(`ກຳລັງດາວໂຫລດ ${game.fileName}`);
     };
-
-    window.deleteGame = async (id, name) => {
+window.deleteGame = async (id, encodedName) => {
       if (!currentUser) {
         showToast('ສະເພາະ Admin ເທົ່ານັ້ນທີ່ລົບເກມໄດ້', true);
         return;
       }
+      const name = decodeURIComponent(encodedName || '');
       const game = allGames.find((g) => g.id === id);
       if (!game) return;
       if (!confirm(`ຕ້ອງການລົບເກມ "${name}" ແລະ ໄຟລ໌ APK ໃນ Storage ແທ້ບໍ່?`)) return;
@@ -531,7 +531,7 @@
             </button>
             ${
               isAdmin
-                ? `<button onclick="deleteGame('${game.id}', '${escapeHTML(game.name)}')" title="ລົບເກມ"
+                ? `<button onclick="deleteGame('${game.id}', '${encodeURIComponent(game.name || '')}')" title="ລົບເກມ"
                     class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-rose-600/80 text-slate-300 hover:text-white text-xs transition cursor-pointer">
                     🗑️
                   </button>`
