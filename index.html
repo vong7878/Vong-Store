@@ -356,47 +356,7 @@
       const modal = document.getElementById('uploadModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
-      document.getElementById('uploadForm').reset();
-      document.getElementById('apkFileLabel').textContent = 'ຄລິກເພື່ອເລືອກໄຟລ໌ .apk';
-      document.getElementById('uploadProgressBox').classList.add('hidden');
-      document.getElementById('uploadBar').style.width = '0%';
-      document.getElementById('uploadPercent').textContent = '0%';
-    };
-
-    document.getElementById('apkFileInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      if (!file.name.toLowerCase().endsWith('.apk')) {
-        showToast('ກະລຸນາເລືອກໄຟລ໌ນາມສະກຸນ .apk ເທົ່ານັ້ນ', true);
-        e.target.value = '';
-        return;
-      }
-      document.getElementById('apkFileLabel').textContent = `${file.name} (${formatSize(file.size)})`;
-    });
-
-    function uploadFileWithProgress(storagePath, file, labelText) {
-      return new Promise((resolve, reject) => {
-        const storageRef = ref(storage, storagePath);
-        const task = uploadBytesResumable(storageRef, file);
-
-        task.on(
-          'state_changed',
-          (snapshot) => {
-            const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-            document.getElementById('uploadStatusText').textContent = labelText;
-            document.getElementById('uploadPercent').textContent = `${pct}%`;
-            document.getElementById('uploadBar').style.width = `${pct}%`;
-          },
-          reject,
-          async () => {
-            const url = await getDownloadURL(task.snapshot.ref);
-            resolve({ url, path: storagePath });
-          }
-        );
-      });
-    }
-
-    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+ document.getElementById('uploadForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!currentUser) {
         showToast('ກະລຸນາ Login ເປັນ Admin ກ່ອນ', true);
@@ -410,7 +370,14 @@
       const category = document.getElementById('gameCategory').value;
       const desc = document.getElementById('gameDesc').value.trim() || 'ເກມມືຖື Android ພ້ອມຕິດຕັ້ງ.';
 
-      if (!apkFile || !name) return;
+      if (!name) {
+        showToast('ກະລຸນາປ້ອນຊື່ເກມ', true);
+        return;
+      }
+      if (!apkFile) {
+        showToast('ກະລຸນາເລືອກໄຟລ໌ເກມ (.apk) ກ່ອນ', true);
+        return;
+      }
 
       const submitBtn = document.getElementById('submitBtn');
       submitBtn.disabled = true;
@@ -426,12 +393,10 @@
         let coverUrl = '';
         let coverPath = '';
         if (coverFile) {
-          document.getElementById('uploadStatusText').textContent = 'ກຳລັງອັບໂຫລດຮູບໜ້າປົກ...';
           const safeCoverName = coverFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
           coverPath = `games/${stamp}_cover_${safeCoverName}`;
-          const coverRef = ref(storage, coverPath);
-          await uploadBytes(coverRef, coverFile);
-          coverUrl = await getDownloadURL(coverRef);
+          const coverUpload = await uploadFileWithProgress(coverPath, coverFile, 'ກຳລັງອັບໂຫລດຮູບໜ້າປົກ...');
+          coverUrl = coverUpload.url;
         }
 
         await addDoc(collection(db, 'games'), {
@@ -452,8 +417,8 @@
         closeUploadModal();
         showToast(`ອັບໂຫລດ "${name}" ຂຶ້ນ Cloud ສຳເລັດແລ້ວ!`);
       } catch (err) {
-        console.error(err);
-        showToast('ອັບໂຫລດບໍ່ສຳເລັດ ກວດສອບ Firebase Config ແລະ Rules', true);
+        console.error('Upload error:', err);
+        showToast(`ອັບໂຫລດບໍ່ສຳເລັດ: ${err.code || err.message || 'ກວດສອບ Firebase Rules'}`, true);
       } finally {
         submitBtn.disabled = false;
       }
