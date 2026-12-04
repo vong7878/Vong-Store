@@ -352,11 +352,51 @@
       modal.classList.add('flex');
     };
 
-    window.closeUploadModal = () => {
+  window.closeUploadModal = () => {
       const modal = document.getElementById('uploadModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
- document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+      document.getElementById('uploadForm').reset();
+      document.getElementById('apkFileLabel').textContent = 'ຄລິກເພື່ອເລືອກໄຟລ໌ .apk';
+      document.getElementById('uploadProgressBox').classList.add('hidden');
+      document.getElementById('uploadBar').style.width = '0%';
+      document.getElementById('uploadPercent').textContent = '0%';
+    };
+
+    document.getElementById('apkFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.apk')) {
+        showToast('ກະລຸນາເລືອກໄຟລ໌ນາມສະກຸນ .apk ເທົ່ານັ້ນ', true);
+        e.target.value = '';
+        return;
+      }
+      document.getElementById('apkFileLabel').textContent = `${file.name} (${formatSize(file.size)})`;
+    });
+
+    function uploadFileWithProgress(storagePath, file, labelText) {
+      return new Promise((resolve, reject) => {
+        const storageRef = ref(storage, storagePath);
+        const task = uploadBytesResumable(storageRef, file);
+
+        task.on(
+          'state_changed',
+          (snapshot) => {
+            const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+            document.getElementById('uploadStatusText').textContent = labelText;
+            document.getElementById('uploadPercent').textContent = `${pct}%`;
+            document.getElementById('uploadBar').style.width = `${pct}%`;
+          },
+          reject,
+          async () => {
+            const url = await getDownloadURL(task.snapshot.ref);
+            resolve({ url, path: storagePath });
+          }
+        );
+      });
+    }
+
+    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!currentUser) {
         showToast('ກະລຸນາ Login ເປັນ Admin ກ່ອນ', true);
